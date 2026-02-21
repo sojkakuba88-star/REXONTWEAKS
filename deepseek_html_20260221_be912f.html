@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rexon Tweaks - Herní optimalizace pro maximální FPS</title>
+    <!-- Font Awesome pro ikony -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0a0c0f;
+            color: #e1e1e1;
+            line-height: 1.6;
+        }
+
+        /* Barvy - změněno na zeleno-černou */
+        :root {
+            --primary: #00ff88;      /* Zelená */
+            --primary-dark: #00cc66;  /* Tmavší zelená */
+            --primary-glow: rgba(0, 255, 136, 0.5);
+            --secondary: #00cc88;
+            --dark: #0f1217;
+            --darker: #080a0e;
+            --card-bg: #1a1e26;
+            --text: #e1e1e1;
+            --text-dim: #9aa0a9;
+        }
+
+        /* Hlavička */
+        .header {
+            background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 20px rgba(0, 255, 136, 0.2);
+            border-bottom: 1px solid var(--primary);
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: 800;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .logo span {
+            color: #000;
+            background: var(--primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-left: 5px;
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+
+        .discord-btn {
+            background: #000000;
+            padding: 10px 20px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+            border: 1px solid var(--primary);
+        }
+
+        .discord-btn:hover {
+            transform: scale(1.05);
+            background: var(--primary);
+            color: black !important;
+        }
+
+        .discord-btn:hover i {
+            color: black;
+        }
+
+        /* Hero sekce */
+        .hero {
+            background: linear-gradient(135deg, #000000 0%, #0a0a0a 100%);
+            padding: 80px 20px;
+            text-align: center;
+            border-bottom: 3px solid var(--primary);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -50%;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 136, 0.1), transparent);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .hero-content {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            font-weight: 900;
+            background: linear-gradient(135deg, #fff 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 255, 136, 0.3);
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            color: var(--text-dim);
+            margin-bottom: 30px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: black;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 0 40px rgba(0, 255, 136, 0.8);
+        }
+
+        .btn-discord {
+            background: black;
+            color: white;
+            border: 1px solid var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-discord:hover {
+            background: var(--primary);
+            color: black;
+            transform: translateY(-2px);
+        }
+
+        .btn-discord:hover i {
+            color: black;
+        }
+
+        /* Kontejner */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 60px 20px;
+        }
+
+        /* Sekce */
+        .section-title {
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 50px;
+            color: white;
+        }
+
+        .section-title span {
+            color: var(--primary);
+            text-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        /* Karty funkcí */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .feature-card {
+            background: var(--card-bg);
+            padding: 40px 30px;
+            border-radius: 15px;
+            text-align: center;
+            border-bottom: 3px solid var(--primary);
+            transition: all 0.3s;
+            border: 1px solid #2a2e35;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.2);
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .feature-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: white;
+        }
+
+        .feature-card p {
+            color: var(--text-dim);
+        }
+
+        /* Detailní popis */
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+        }
+
+        .detail-item {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 15px;
+            border-left: 4px solid var(--primary);
+            border: 1px solid #2a2e35;
+            transition: all 0.3s;
+        }
+
+        .detail-item:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.1);
+        }
+
+        .detail-item h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .detail-item h3 i {
+            color: var(--primary);
+        }
+
+        .detail-item ul {
+            list-style: none;
+        }
+
+        .detail-item li {
+            margin: 10px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .detail-item li:before {
+            content: "⚡";
+            color: var(--primary);
+            position: absolute;
+            left: 0;
+        }
+
+        /* Statistiky */
+        .stats {
+            background: linear-gradient(135deg, #000000 0%, #0f1217 100%);
+            padding: 80px 20px;
+            margin: 40px 0;
+            border-top: 1px solid var(--primary);
+            border-bottom: 1px solid var(--primary);
+        }
+
+        .stats-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 40px;
+            text-align: center;
+        }
+
+        .stat-item h4 {
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--primary);
+            text-shadow: 0 0 30px var(--primary-glow);
+        }
+
+        .stat-item p {
+            font-size: 1.1rem;
+            color: white;
+        }
+
+        /* Discord sekce - upraveno podle obrázku */
+        .discord-section {
+            background: linear-gradient(135deg, #000000 0%, #0a0a0a 100%);
+            border-radius: 20px;
+            padding: 60px;
+            text-align: center;
+            margin-top: 60px;
+            border: 2px solid var(--primary);
+            box-shadow: 0 0 50px rgba(0, 255, 136, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .discord-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0, 255, 136, 0.1) 0%, transparent 70%);
+            animation: pulse 4s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 0.5; }
+        }
+
+        .discord-section h2 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: white;
+            position: relative;
+            z-index: 1;
+        }
+
+        .discord-section h2 i {
+            color: #5865F2;
+            margin-right: 10px;
+        }
+
+        .discord-section p {
+            color: var(--text-dim);
+            max-width: 600px;
+            margin: 0 auto 30px;
+            font-size: 1.2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .discord-stats {
+            display: flex;
+            justify-content: center;
+            gap: 60px;
+            margin: 40px 0;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 1;
+        }
+
+        .discord-stat {
+            text-align: center;
+        }
+
+        .discord-stat strong {
+            display: block;
+            font-size: 2.5rem;
+            color: var(--primary);
+            text-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .discord-stat span {
+            color: white;
+            font-size: 1.1rem;
+        }
+
+        .discord-link {
+            color: var(--primary);
+            font-size: 1.3rem;
+            margin: 20px 0;
+            word-break: break-all;
+        }
+
+        /* Patička */
+        .footer {
+            background: #000000;
+            padding: 40px 20px;
+            text-align: center;
+            border-top: 1px solid var(--primary);
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            color: var(--text-dim);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover {
+            color: var(--primary);
+        }
+
+        /* Responzivita */
+        @media (max-width: 768px) {
+            .nav-container {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .nav-links {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .discord-section {
+                padding: 30px 20px;
+            }
+
+            .discord-stats {
+                gap: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Hlavička -->
+    <header class="header">
+        <div class="nav-container">
+            <div class="logo">
+                REXON<span>TWEAKS</span>
+            </div>
+            <nav class="nav-links">
+                <a href="#funkce">Funkce</a>
+                <a href="#detail">Detailně</a>
+                <a href="#komunita">Komunita</a>
+                <a href="https://discord.gg/vp3K6HHnN5" class="discord-btn" target="_blank">
+                    <i class="fab fa-discord"></i>
+                    Discord
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero sekce -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1>REXON TWEAKS</h1>
+            <p>⚡ Vytěž ze svého PC maximum! Zvyš FPS, sniž input lag a zrychli celý systém ⚡</p>
+            <div class="hero-buttons">
+                <a href="https://discord.gg/vp3K6HHnN5" class="btn btn-primary" target="_blank">
+                    <i class="fab fa-discord"></i> Stáhnout na Discordu
+                </a>
+                <a href="#funkce" class="btn btn-discord">
+                    <i class="fas fa-info-circle"></i> Více info
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Hlavní funkce -->
+    <div class="container" id="funkce">
+        <h2 class="section-title">💥 <span>Co všechno</span> Rexon Tweaks dělá</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-tachometer-alt"></i></div>
+                <h3>Zvyšuje FPS</h3>
+                <p>Odstraněním zbytečných procesů a optimalizací systému pro hry</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-mouse"></i></div>
+                <h3>Zrychluje odezvu</h3>
+                <p>Menší delay myši a klávesnice pro rychlejší reakce ve hrách</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-microchip"></i></div>
+                <h3>Optimalizuje CPU/GPU</h3>
+                <p>Maximální výkon pro náročné herní scény</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-network-wired"></i></div>
+                <h3>Stabilní připojení</h3>
+                <p>Snižuje síťovou latenci a zlepšuje ping</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiky -->
+    <div class="stats">
+        <div class="stats-grid">
+            <div class="stat-item">
+                <h4>+50%</h4>
+                <p>Nárůst FPS</p>
+            </div>
+            <div class="stat-item">
+                <h4>30ms</h4>
+                <p>Nižší input lag</p>
+            </div>
+            <div class="stat-item">
+                <h4>50+</h4>
+                <p>Spokojených hráčů</p>
+            </div>
+            <div class="stat-item">
+                <h4>24/7</h4>
+                <p>Podpora</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailní informace -->
+    <div class="container" id="detail">
+        <h2 class="section-title"><span>Podrobně</span> o optimalizacích</h2>
+        <div class="details-grid">
+            <div class="detail-item">
+                <h3><i class="fas fa-trash-alt"></i> Zbytečné procesy</h3>
+                <ul>
+                    <li>Ukončení nepotřebných služeb na pozadí</li>
+                    <li>Vyčištění RAM od balastu</li>
+                    <li>Vypnutí telemetrie a zbytečných funkcí Windows</li>
+                    <li>Optimalizace startup programů</li>
+                </ul>
+            </div>
+            <div class="detail-item">
+                <h3><i class="fas fa-bolt"></i> Odezva myši/klávesnice</h3>
+                <ul>
+                    <li>Odstranění akcelerace myši</li>
+                    <li>Optimalizace polling rate</li>
+                    <li>Snížení input lagu na minimum</li>
+                    <li>Prioritizace herních procesů</li>
+                </ul>
+            </div>
+            <div class="detail-item">
+                <h3><i class="fas fa-microchip"></i> CPU/GPU optimalizace</h3>
+                <ul>
+                    <li>Nastavení power planu na maximální výkon</li>
+                    <li>Optimalizace GPU nastavení pro hry</li>
+                    <li>Prioritizace her v systému</li>
+                    <li>Odstranění throttlingu</li>
+                </ul>
+            </div>
+            <div class="detail-item">
+                <h3><i class="fas fa-globe"></i> Síťová latence</h3>
+                <ul>
+                    <li>Optimalizace TCP/IP stacku</li>
+                    <li>Snižení pingu v online hrách</li>
+                    <li>Odstranění packet loss</li>
+                    <li>Prioritizace herního provozu</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Discord sekce - přesně podle obrázku s 50+ -->
+    <div class="container" id="komunita">
+        <div class="discord-section">
+            <h2><i class="fab fa-discord"></i> Připoj se na Discord!</h2>
+            <p>👥 Aktivní komunita hráčů, kteří řeší optimalizace. Získej nejnovější tweaky, rady a podporu 24/7!</p>
+            
+            <div class="discord-stats">
+                <div class="discord-stat">
+                    <strong>50+</strong>
+                    <span>Členů</span>
+                </div>
+                <div class="discord-stat">
+                    <strong>24/7</strong>
+                    <span>Podpora</span>
+                </div>
+                <div class="discord-stat">
+                    <strong>#1</strong>
+                    <span>CZ/SK optimalizace</span>
+                </div>
+            </div>
+
+            <a href="https://discord.gg/vp3K6HHnN5" class="btn btn-primary" target="_blank" style="font-size: 1.2rem; padding: 15px 50px;">
+                <i class="fab fa-discord"></i> PŘIPOJIT SE NA DISCORD
+            </a>
+            <div class="discord-link">
+                🔗 discord.gg/vp3K6HHnN5
+            </div>
+        </div>
+    </div>
+
+    <!-- Patička -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="logo" style="justify-content: center;">
+                REXON<span>TWEAKS</span>
+            </div>
+            <div class="footer-links">
+                <a href="#funkce">Funkce</a>
+                <a href="#detail">Detailně</a>
+                <a href="#komunita">Komunita</a>
+                <a href="https://discord.gg/vp3K6HHnN5" target="_blank">Discord</a>
+            </div>
+            <p style="color: var(--text-dim); margin-top: 20px;">
+                © 2024 Rexon Tweaks. Všechna práva vyhrazena.<br>
+                💥 Pro nejnovější verzi vždy navštiv Discord!
+            </p>
+        </div>
+    </footer>
+</body>
+</html>
